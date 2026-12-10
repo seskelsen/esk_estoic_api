@@ -132,10 +132,11 @@ async def lifespan(app: FastAPI):
     # (Cancelar todas as tasks do loop aqui interrompia o shutdown do próprio uvicorn.)
     yield
 
-# Quantos proxies confiáveis acrescentam o IP de quem os chamou ao X-Forwarded-For.
-# No Render, o balanceador acrescenta o IP real do cliente no fim da lista; o que vem antes
-# pode ter sido enviado pelo próprio cliente e não é confiável. Fora do Render, usa o IP da conexão.
-TRUSTED_PROXY_HOPS = int(os.getenv("TRUSTED_PROXY_HOPS", "1" if os.getenv("RENDER") else "0"))
+# Posição do IP real do cliente no X-Forwarded-For, contada a partir do fim.
+# No Render a cadeia chega como "<enviado pelo cliente...>, <cliente>, <Cloudflare>, <proxy interno>"
+# (medido em produção em 2026-12-10): o IP real é o 3º a partir do fim. Tudo antes dele pode ser
+# forjado pelo cliente. Fora do Render (desenvolvimento, testes), usa o IP da conexão.
+TRUSTED_PROXY_HOPS = int(os.getenv("TRUSTED_PROXY_HOPS", "3" if os.getenv("RENDER") else "0"))
 
 
 def client_ip(request: Request) -> str:
@@ -538,15 +539,11 @@ async def get_favicon():
     return FileResponse(favicon_path)
 
 @app.get("/health", tags=["Sistema"], summary="Verificação de saúde da API", description="Endpoint para verificar o status de saúde da API. Usado por serviços como Render para monitoramento.")
-async def health_check(request: Request):
+async def health_check():
     """
     Endpoint para verificação de saúde da API.
     Retorna o status "healthy", o timestamp atual, a versão e o commit do deploy.
     """
-    # TEMPORÁRIO: diagnóstico da cadeia X-Forwarded-For no Render (remover após confirmar TRUSTED_PROXY_HOPS)
-    if request.headers.get("x-diag-proxy") == "1":
-        print(f"[diag-proxy] xff={request.headers.get('x-forwarded-for')!r} "
-              f"client={request.client.host if request.client else None} key={client_ip(request)}", flush=True)
     return {
         "status": "healthy",
         "timestamp": datetime.now().isoformat(),

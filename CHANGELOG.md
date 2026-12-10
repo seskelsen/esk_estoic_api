@@ -2,8 +2,14 @@
 
 ## [Não lançado]
 
+### Segurança
+
+- Rate limit não podia mais ser burlado com `X-Forwarded-For` forjado: a chave passa a ser o IP real do cliente, o 3º a partir do fim da cadeia que chega pelo Render (cliente, Cloudflare, proxy interno). Configurável por `TRUSTED_PROXY_HOPS`
+
 ### Corrigido
 
+- `CancelledError` no desligamento: o `lifespan` cancelava todas as tasks do loop, inclusive a do uvicorn
+- Render passa a usar Python 3.13 (`.python-version`), igual ao CI e ao Docker; rodava 3.11
 - Domínios, e-mail e URLs fictícios removidos (`estoicapi.com`, `contato@estoicapi.com`, `github.com/estoic-api`, `seu-usuario`): o contato da documentação OpenAPI aponta para o repositório, o README traz a URL do Render e o SECURITY.md indica o reporte privado de vulnerabilidades do GitHub. Esses domínios nunca existiram; a entrada 1.5.1 abaixo os cita como registro histórico
 - Deploy no Render disparava a cada push sem esperar os testes (Auto-Deploy "On Commit"), e o workflow de deploy falhava com HTTP 401 mas aparecia como sucesso. Agora o Render deploya uma vez, depois que os checks do GitHub passam, e o workflow `deploy-render.yml` foi removido
 
