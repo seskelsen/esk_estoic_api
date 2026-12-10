@@ -16,9 +16,8 @@ Concluído em 2026-12-10 (v1.6.0): `src/data/quotes.py` foi refeito com 366 cita
 - [ ] Definir uma única forma de publicação: o Render serve a API e a página
 - [x] Remover o workflow do GitHub Pages (`deploy.yml`)
 - [x] Desativar o GitHub Pages do repositório (o site em `seskelsen.github.io/esk_estoic_api` não funcionava sem a API)
-- [x] Eliminar o deploy em dobro: o workflow `deploy-render.yml` só roda depois dos testes; `autoDeploy: false` no `render.yaml`
-- [x] Auto-Deploy do serviço desligado no painel do Render (estava "On Commit"; o `render.yaml` não é aplicado por Blueprint)
-- [x] Remover o passo "Create .env file" do `deploy-render.yml` (não afeta o Render)
+- [x] Deploy único: Auto-Deploy do Render em "After CI Checks Pass" (painel e `render.yaml`); removido o workflow `deploy-render.yml`, que nunca funcionou (secrets inválidos, HTTP 401) e mascarava o erro como sucesso
+- [ ] Revogar a API key antiga "esk-estoic-api" no Render (nunca usada) e apagar os secrets `RENDER_SERVICE_ID`/`RENDER_API_KEY` do GitHub, se existirem
 - [ ] Trocar domínios, e-mail e URLs fictícios (`estoicapi.com`, `contato@estoicapi.com`, `github.com/estoic-api/...`, `seu-usuario`) pelos reais, no código, README e CHANGELOG
 - [ ] Rate limit atrás do proxy do Render: confirmar como o IP do cliente chega e configurar o uvicorn de acordo (hoje todos os visitantes provavelmente compartilham o mesmo limite)
 - [ ] Servir as fontes localmente: a CSP `style-src 'self'` bloqueia o Google Fonts quando a página é servida pela API

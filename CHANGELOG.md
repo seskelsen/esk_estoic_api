@@ -4,7 +4,7 @@
 
 ### Corrigido
 
-- Deploy no Render disparava várias vezes por push (no `push`, antes dos testes, e de novo depois deles). Agora roda uma vez, só quando os testes passam; `autoDeploy` do Render desligado
+- Deploy no Render disparava a cada push sem esperar os testes (Auto-Deploy "On Commit"), e o workflow de deploy falhava com HTTP 401 mas aparecia como sucesso. Agora o Render deploya uma vez, depois que os checks do GitHub passam, e o workflow `deploy-render.yml` foi removido
 
 ### Removido
 
