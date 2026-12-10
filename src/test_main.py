@@ -203,3 +203,14 @@ def test_get_today_quote_english_fallback():
         # Verificar que o mecanismo de fallback está funcionando
         # Não importa qual data é retornada, desde que seja uma citação válida
         # e a resposta tenha status 200
+
+def test_health_returns_version():
+    from src.main import APP_VERSION
+    response = client.get("/health")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "healthy"
+    assert data["version"] == APP_VERSION
+    assert "commit" in data
+    # OpenAPI usa a mesma versão
+    assert app.version == APP_VERSION

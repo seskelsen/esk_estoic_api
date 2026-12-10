@@ -12,16 +12,12 @@ def patch_rate_limiter():
         def inner(func):
             return func
         return inner
-    
-    # Patch para o middleware SlowAPI para evitar que ele intercepte as requisições
-    def fake_call_next(request):
-        async def mock_call_next(request):
-            # Ignora a verificação de rate limit
-            return await app.middleware_stack.middlewares[0].dispatch_func(request)
-        return mock_call_next
-    
+
+    async def fake_dispatch(self, request, call_next):
+        return await call_next(request)
+
     with patch('src.main.limiter.limit', side_effect=fake_decorator), \
-         patch('src.main.SlowAPIMiddleware.dispatch', side_effect=lambda self, request, call_next: call_next(request)):
+         patch('src.main.SlowAPIMiddleware.dispatch', new=fake_dispatch):
         # Também faz patch no exception handler para evitar respostas 429
         app.exception_handlers[RateLimitExceeded] = lambda req, exc: None
         yield
@@ -73,7 +69,14 @@ def test_security_headers_on_static_files():
 
 def test_cors_headers_on_preflight():
     """Testa se os cabeçalhos CORS estão sendo adicionados nas respostas de preflight OPTIONS."""
-    response = client.options("/quote/today", headers={"Origin": "http://localhost:3000"})
+    response = client.options(
+        "/quote/today",
+        headers={
+            "Origin": "http://localhost:3000",
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Headers": "Content-Type",
+        },
+    )
     
     # Verificar a presença e o valor correto dos cabeçalhos CORS
     assert "access-control-allow-origin" in response.headers
@@ -84,7 +87,7 @@ def test_cors_headers_on_preflight():
     assert "OPTIONS" in response.headers["access-control-allow-methods"]
     
     assert "access-control-allow-headers" in response.headers
-    assert "*" in response.headers["access-control-allow-headers"]
+    assert "Content-Type" in response.headers["access-control-allow-headers"]
     
     assert "access-control-max-age" in response.headers
     assert response.headers["access-control-max-age"] == "3600"

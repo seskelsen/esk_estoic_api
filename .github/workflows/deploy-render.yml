@@ -33,7 +33,7 @@ jobs:
           echo "ALLOWED_ORIGINS=https://estoicapi.com,https://www.estoicapi.com,https://app.estoicapi.com" >> .env
       
       - name: Deploy to Render
-        uses: johnbeynon/render-deploy-action@v0.0.8
+        uses: johnbeynon/render-deploy-action@a0588f9aca995a15d69a72cb2bfbf37c12e5b540 # v0.0.8
         with:
           service-id: ${{ secrets.RENDER_SERVICE_ID }}
           api-key: ${{ secrets.RENDER_API_KEY }}

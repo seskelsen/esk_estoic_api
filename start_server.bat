@@ -30,7 +30,8 @@ echo Pressione CTRL+C para encerrar o servidor
 echo.
 
 REM Inicia o servidor
-uvicorn src.main:app --host 0.0.0.0 --port 8000 --reload
+set APP_ENV=development
+uvicorn src.main:app --host 127.0.0.1 --port 8000 --reload
 
 REM Desativa o ambiente virtual quando o servidor for encerrado
 call deactivate

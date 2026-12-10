@@ -57,6 +57,13 @@ async function fetchQuote(type = 'today', language = currentLanguage) {
     }
 }
 
+// Nomes dos autores em português (a API devolve o nome em inglês)
+const AUTHOR_NAMES_PT = {
+    'Seneca': 'Sêneca',
+    'Epictetus': 'Epicteto',
+    'Marcus Aurelius': 'Marco Aurélio'
+};
+
 // Exibe a citação na página
 function displayQuote(quoteData) {
     const quoteElement = document.getElementById('quote');
@@ -64,8 +71,12 @@ function displayQuote(quoteData) {
     quoteElement.classList.remove('loading');
     quoteElement.dataset.id = quoteData.date; // Armazena a data como ID da citação
     
-    document.getElementById('author').textContent = `— ${quoteData.author}`;
-    
+    const author = currentLanguage === 'pt'
+        ? (AUTHOR_NAMES_PT[quoteData.author] || quoteData.author)
+        : quoteData.author;
+    const source = quoteData.source ? `, ${quoteData.source}` : '';
+    document.getElementById('author').textContent = `— ${author}${source}`;
+
     // Verifica se esta citação está nos favoritos
     updateFavoriteButton(isFavorite(quoteData));
 }
@@ -247,9 +258,24 @@ function createControls() {
     authorElement.parentNode.insertBefore(controlsDiv, authorElement.nextSibling);
 }
 
+// Mostra a versão do sistema (e o commit do deploy, se houver) no rodapé
+async function showVersion() {
+    try {
+        const response = await fetch(`${getApiBaseUrl()}/health`, { headers: { 'Accept': 'application/json' } });
+        if (!response.ok) return;
+        const { version, commit } = await response.json();
+        if (!version) return;
+        const el = document.getElementById('app-version');
+        el.textContent = commit ? `v${version} · ${commit}` : `v${version}`;
+    } catch {
+        // Versão é informativa: falha silenciosa
+    }
+}
+
 // Inicializa a página
 function init() {
     updateDate();
+    showVersion();
     applyTheme();
     fetchQuote().then(() => {
         createControls();

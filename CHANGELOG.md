@@ -1,5 +1,48 @@
 # Changelog
 
+## [1.6.0] - 2026-12-10
+
+### Alterado
+
+- Todas as 366 citações substituídas por trechos reais das obras: cada texto em inglês é transcrito literalmente de uma tradução em domínio público (George Long para Marco Aurélio e Epicteto; Richard M. Gummere e Aubrey Stewart para Sêneca) e conferido contra a obra no trecho citado. O conjunto anterior tinha frases sem fonte, paráfrases e frases de outros autores (ver `docs/quote-audit.md`)
+- Novas traduções para o português, feitas a partir do texto inglês
+- A página mostra o nome do autor em português e a obra de origem
+
+### Adicionado
+
+- Campos `source` (obra e trecho) e `translator` nas respostas de citação
+- Busca por autor aceita os nomes em português (`/quotes/Sêneca`, `/quotes/Epicteto`, `/quotes/Marco Aurélio`)
+- Teste de integridade dos dados: 366 datas únicas (incluindo 29/02), campos obrigatórios, sem textos repetidos
+
+### Removido
+
+- Arquivos de dados sem uso: `src/data/authentic_quotes.py`, `src/data/quotes.js`, `src/data/quote_coverage.md`
+
+### Corrigido
+
+- Exemplos da documentação OpenAPI usavam citações inventadas
+
+## [1.5.2] - 2026-12-10
+
+### Adicionado
+
+- Versão do sistema exibida discretamente no canto inferior direito da página (com o commit do deploy, quando disponível)
+- Campos `version` e `commit` no endpoint `/health`
+
+### Segurança
+
+- Dependências atualizadas para versões sem vulnerabilidades conhecidas (FastAPI 0.166, Starlette 1.x, Uvicorn 0.56, python-dotenv 1.2.4, pytest 9.2); Python 3.13 no Docker e no CI
+- Modo debug desligado por padrão (`APP_ENV` padrão agora é `production`)
+- Novos cabeçalhos: `Strict-Transport-Security` (produção) e `Referrer-Policy`; cabeçalhos aplicados também às respostas 429 e à documentação
+- Limite de 100 caracteres no parâmetro de autor
+- Container Docker executa sem root; `.dockerignore` adicionado
+- `.env` removido do controle de versão
+- Ação de deploy de terceiros fixada por commit
+
+### Corrigido
+
+- Versão da API sincronizada com o CHANGELOG (estava `1.1.0`)
+
 ## [1.5.1] - 2025-04-09
 
 ### Melhorado

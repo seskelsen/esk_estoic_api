@@ -1,95 +1,62 @@
-# TODO List - API de Citações Estoicas
+# TODO - API de Citações Estoicas
 
-## Alta Prioridade
+Objetivo do projeto: **produto público e peça de portfólio**. A prioridade é credibilidade (citações reais, com fonte verificável) e um deploy que funcione de ponta a ponta. Recursos novos vêm depois.
 
-### Interface Web
+Revisado em 2026-12-10 a partir do estado real do código, do deploy e da auditoria de fontes ([docs/quote-audit.md](docs/quote-audit.md)).
 
-- [x] Criar interface web responsiva para visualização das citações
-- [x] Implementar design moderno e compatível com dispositivos móveis
-- [x] Separar arquivos HTML, CSS e JavaScript seguindo boas práticas
-- [x] Adicionar suporte para compartilhamento em redes sociais
-- [x] Implementar tema escuro (dark mode)
+## P0 - Dados (credibilidade)
 
-### Segurança e Performance
+Concluído em 2026-12-10 (v1.6.0): `src/data/quotes.py` foi refeito com 366 citações (uma por dia, incluindo 29/02), todas transcritas literalmente de traduções inglesas em domínio público e conferidas contra o texto da obra no trecho citado. Marco Aurélio 136, Sêneca 140, Epicteto 90.
 
-- [x] Implementar rate limiting para proteção contra abusos
-- [x] Configurar cabeçalhos de segurança (CSP, X-Frame-Options, etc.)
-- [ ] Implementar cache para reduzir carga no servidor
-- [ ] Adicionar compressão gzip/brotli para respostas da API
+- [ ] Revisão humana das traduções para o português (feitas a partir do inglês, não do grego/latim)
+- [ ] Opcional: incluir o link da edição de origem (Standard Ebooks / Gutenberg) em cada citação
 
-### Implantação
+## P1 - Deploy e configuração
 
-- [x] Refatorar código para usar caminhos relativos em vez de hardcoded
-- [x] Configurar variáveis de ambiente para diferentes ambientes
-- [x] Preparar arquivos de configuração para deploy em plataformas como Heroku ou Vercel
-- [x] Garantir compatibilidade com acesso via IP além de localhost
-- [x] Configurar CI/CD para automatizar testes e deploy
-- [ ] Implementar monitoramento básico
+- [ ] Definir uma única forma de publicação: o Render serve a API e a página
+- [ ] Remover o workflow do GitHub Pages (`deploy.yml`): a página chama a API em `window.location.origin`, então não funciona fora do Render, e o `.env` gerado nunca é lido
+- [ ] Eliminar o deploy em dobro: `autoDeploy: true` no `render.yaml` e o workflow `deploy-render.yml` disparam a cada push. Manter só o workflow, que espera os testes
+- [ ] Remover o passo "Create .env file" do `deploy-render.yml` (não afeta o Render)
+- [ ] Trocar domínios, e-mail e URLs fictícios (`estoicapi.com`, `contato@estoicapi.com`, `github.com/estoic-api/...`, `seu-usuario`) pelos reais, no código, README e CHANGELOG
+- [ ] Rate limit atrás do proxy do Render: confirmar como o IP do cliente chega e configurar o uvicorn de acordo (hoje todos os visitantes provavelmente compartilham o mesmo limite)
+- [ ] Servir as fontes localmente: a CSP `style-src 'self'` bloqueia o Google Fonts quando a página é servida pela API
+- [ ] Cold start do plano gratuito do Render: documentar no README ou manter a instância acordada
 
-### Banco de Dados de Citações
+## P2 - API
 
-- [x] Completar o banco de dados com citações para todos os 366 dias do ano
-- [x] Adicionar traduções em inglês para todas as citações
-- [x] Verificar e corrigir possíveis duplicatas
-- [ ] Adicionar mais citações por autor
+- [ ] `GET /quote/{MM-DD}` e `/quote/{MM-DD}/en`, com validação de formato e 404 para data inexistente
+- [ ] Busca por autor sem acento (`Seneca`, `Marco Aurelio` e `Epicteto` já funcionam; falta normalizar acentos em geral)
+- [ ] Paginação em `/quotes` com `limit` e `offset` opcionais; sem parâmetros continua retornando tudo; total no header `X-Total-Count`
+- [ ] `GET /quotes/search?q=` em português e inglês, sem diferenciar acentos, `q` com 2 a 100 caracteres
+- [ ] Compressão com `GZipMiddleware`
+- [ ] Headers `Cache-Control`: `/quote/today` até a meia-noite de Brasília, listas e datas com cache longo, aleatória com `no-store`
+- [ ] Remover a lógica de fallback que nunca executa em `/quote/today` e `/quote/today/en`
+- [ ] Corrigir avisos de depreciação restantes (`class Config` → `ConfigDict` nos modelos Pydantic)
 
-### Testes
+## P3 - Portfólio e documentação
 
-- [x] Implementar testes para verificar a disponibilidade de citações para todas as datas
-- [x] Adicionar testes para validar o formato das citações em português e inglês
-- [x] Implementar testes de integração
-- [x] Adicionar testes para casos de erro
-- [x] Adicionar testes para a interface web (testes de front-end)
+- [ ] README em inglês, com link para a demo, para a documentação (`/docs`) e exemplos de `curl`
+- [ ] Badges de CI e cobertura no README
+- [ ] CHANGELOG: registrar a atualização de segurança de 2026-12-10 (dependências, headers, Docker) como 1.5.2
+- [ ] Monitoramento básico: logs estruturados (método, rota, status, tempo) e versão no `/health`
 
-## Média Prioridade
+## Descartado por enquanto
 
-### Melhorias na API
+Sem uso ou sem demanda até haver usuários que justifiquem:
 
-- [ ] Implementar paginação para o endpoint /quotes
-- [x] Adicionar filtros por data específica
-- [x] Melhorar a lógica de seleção de citações diárias
-- [ ] Implementar cache para melhorar performance
-- [ ] Adicionar sistema de autenticação básica para endpoints administrativos
+- Autenticação para endpoints administrativos (não existem endpoints administrativos)
+- Endpoint de estatísticas de uso (exige banco de dados)
+- Mais idiomas além de português e inglês
+- Widgets para outros sites
+- Slideshow, galeria de imagens, animações e opção de fonte/tamanho na interface
 
-### Documentação
+## Concluído
 
-- [x] Atualizar o README.md com instruções detalhadas
-- [x] Manter o CHANGELOG.md atualizado
-- [x] Criar documentação detalhada da API usando Swagger/OpenAPI
-- [x] Adicionar exemplos de uso para cada endpoint
-- [x] Documentar o processo de contribuição
-- [x] Criar guia de instalação e configuração
-- [ ] Traduzir a documentação para inglês
-
-## Baixa Prioridade
-
-### Funcionalidades Adicionais
-
-- [x] Implementar sistema de favoritos para usuários (armazenamento local)
-- [x] Adicionar suporte para alternância entre português e inglês na interface
-- [ ] Adicionar endpoint para busca por palavras-chave no texto das citações
-- [ ] Adicionar suporte para mais idiomas além de português e inglês
-- [ ] Criar endpoint para estatísticas de uso da API
-- [ ] Desenvolver widgets para integração em outros sites
-
-### Melhorias na Interface
-
-- [x] Implementar funcionalidade de "citação aleatória" com botão dedicado
-- [x] Adicionar botões de interação para melhorar a experiência do usuário
-- [ ] Adicionar animações sutis para melhorar a experiência do usuário
-- [ ] Adicionar opção para alterar fonte e tamanho do texto
-- [ ] Criar galeria com imagens de fundo relacionadas ao estoicismo
-- [ ] Implementar visualização em modo de apresentação (slideshow)
-
-### Melhorias de Performance e Segurança
-
-- [x] Adicionar logs de depuração para facilitar identificação de problemas
-- [x] Melhorar robustez e tratamento de erros nas requisições
-- [x] Implementar cabeçalhos de segurança (CSP, X-Frame-Options, X-Content-Type-Options)
-- [x] Implementar testes de middleware para verificar a segurança
-- [x] Garantir suporte adequado para CORS em todos os endpoints
-- [x] Implementar rate limiting para prevenir abusos
-- [ ] Otimizar consultas e respostas da API
-- [ ] Adicionar validação mais robusta de entradas
-- [ ] Configurar compressão de respostas
-- [ ] Implementar cache de respostas frequentes
+- Conjunto de citações refeito e auditado (366 entradas com obra, trecho e tradutor); campos `source` e `translator` nas respostas; teste de integridade dos dados; arquivos antigos (`authentic_quotes.py`, `quotes.js`, `quote_coverage.md`) removidos
+- Interface web responsiva com tema escuro, favoritos, compartilhamento e alternância PT/EN
+- Rate limiting, headers de segurança (CSP, HSTS, X-Frame-Options, nosniff, Referrer-Policy) e CORS
+- Dependências atualizadas sem vulnerabilidades conhecidas (pip-audit, 2026-12-10)
+- Docker com usuário sem root e `.dockerignore`
+- CI com testes e deploy no Render
+- Documentação Swagger/OpenAPI, guia de contribuição e instalação
+- Testes de endpoints, middleware, rate limit e arquivos estáticos

@@ -18,7 +18,6 @@ from contextlib import asynccontextmanager
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import Response, JSONResponse
 from starlette.requests import Request
-import logging
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
@@ -28,44 +27,86 @@ from slowapi.middleware import SlowAPIMiddleware
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request, call_next):
         response: Response = await call_next(request)
-        
-        # Permitir acesso aos endpoints de documentação
-        if request.url.path in ['/docs', '/redoc', '/openapi.json']:
-            return response
-        # Adiciona o cabeçalho Content-Security-Policy para prevenir ataques XSS e injeção de conteúdo
-        response.headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self'; style-src 'self';"
+
         # Adiciona o cabeçalho X-Frame-Options para proteção contra clickjacking
         response.headers["X-Frame-Options"] = "DENY"
         # Adiciona o cabeçalho X-Content-Type-Options para prevenir MIME-sniffing
         response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        # HSTS só em produção (servida via HTTPS)
+        if ENV == "production":
+            response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+        # Docs (Swagger/ReDoc) carregam assets de CDN: não aplicar a CSP restritiva nelas
+        if request.url.path in ['/docs', '/redoc', '/openapi.json']:
+            return response
+        # Adiciona o cabeçalho Content-Security-Policy para prevenir ataques XSS e injeção de conteúdo
+        response.headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self'; style-src 'self';"
         return response
 
 # Modelos de dados para a documentação
 class QuoteBase(BaseModel):
-    text: str = Field(..., description="O texto da citação estoica", example="A vida é curta, mas a arte é longa.")
-    author: str = Field(..., description="O autor da citação", example="Sêneca")
+    text: str = Field(..., description="O texto da citação estoica")
+    author: str = Field(..., description="O autor da citação", example="Seneca")
     date: str = Field(..., description="A data associada à citação no formato MM-DD", example="01-01")
+    source: Optional[str] = Field(None, description="Obra e trecho de onde a citação foi tirada", example="Meditações 4.17")
+    translator: Optional[str] = Field(None, description="Tradutor da versão inglesa em domínio público usada como base", example="George Long")
 
 class QuoteResponse(QuoteBase):
     class Config:
         json_schema_extra = {
             "example": {
-                "text": "A vida é curta, mas a arte é longa.",
-                "author": "Sêneca",
-                "date": "01-01"
+                "text": "Não aja como se fosse viver dez mil anos. A morte paira sobre você. Enquanto vive, enquanto está em seu poder, seja bom.",
+                "author": "Marcus Aurelius",
+                "date": "12-03",
+                "source": "Meditações 4.17",
+                "translator": "George Long"
             }
         }
 
 class QuoteEnglish(QuoteBase):
-    text: str = Field(..., description="O texto da citação estoica em inglês", example="Life is short, but art is long.")
+    text: str = Field(..., description="O texto da citação estoica em inglês")
     class Config:
         json_schema_extra = {
             "example": {
-                "text": "Life is short, but art is long.",
-                "author": "Seneca",
-                "date": "01-01"
+                "text": "Do not act as if thou wert going to live ten thousand years. Death hangs over thee. While thou livest, while it is in thy power, be good.",
+                "author": "Marcus Aurelius",
+                "date": "12-03",
+                "source": "Meditations 4.17",
+                "translator": "George Long"
             }
         }
+
+
+def quote_pt(quote: dict) -> dict:
+    """Formata uma citação do conjunto de dados para as rotas em português."""
+    return {
+        "text": quote["text"],
+        "author": quote["author"],
+        "date": quote["date"],
+        "source": f"{quote['work_pt']} {quote['loc']}",
+        "translator": quote["translator"],
+    }
+
+
+def quote_en(quote: dict) -> dict:
+    """Formata uma citação do conjunto de dados para as rotas em inglês."""
+    return {
+        "text": quote["text_en"],
+        "author": quote["author"],
+        "date": quote["date"],
+        "source": f"{quote['work']} {quote['loc']}",
+        "translator": quote["translator"],
+    }
+
+
+# Nomes em português aceitos na busca por autor
+AUTHOR_ALIASES = {
+    "sêneca": "seneca",
+    "seneca": "seneca",
+    "epicteto": "epictetus",
+    "marco aurélio": "marcus aurelius",
+    "marco aurelio": "marcus aurelius",
+}
 
 class Error(BaseModel):
     detail: str = Field(..., description="Detalhes do erro")
@@ -73,8 +114,14 @@ class Error(BaseModel):
 # Obtenha o diretório base do projeto
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# Versão do sistema: fonte única (OpenAPI, /health e rodapé da página). Atualizar junto com o CHANGELOG.
+APP_VERSION = "1.6.0"
+# Commit do deploy, preenchido automaticamente pelo Render
+GIT_COMMIT = os.getenv("RENDER_GIT_COMMIT", "")[:7]
+
 # Configurações de ambiente
-ENV = os.getenv("APP_ENV", "development")
+# Padrão seguro: produção. Modo debug (tracebacks nas respostas) só com APP_ENV=development explícito.
+ENV = os.getenv("APP_ENV", "production")
 DEBUG = ENV == "development"
 PORT = int(os.getenv("PORT", 8000))
 HOST = os.getenv("HOST", "0.0.0.0")
@@ -116,7 +163,8 @@ app = FastAPI(
     Esta API implementa limites de taxa para garantir um serviço justo para todos os usuários:
     * Limite padrão: 60 requisições por minuto, 2 por segundo
     * Endpoints específicos podem ter limites diferentes
-    """,    version="1.1.0",
+    """,
+    version=APP_VERSION,
     lifespan=lifespan,
     debug=DEBUG,
     contact={
@@ -166,18 +214,19 @@ if ENV == "production":
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["GET", "OPTIONS"],
     allow_headers=["*"],
     expose_headers=["Content-Type", "X-Content-Type-Options"],
     max_age=3600,
 )
 
-# Adiciona middleware de segurança para cabeçalhos HTTP
-app.add_middleware(SecurityHeadersMiddleware)
-
 # Adicionar o middleware SlowAPI para implementar o rate limiting
 app.add_middleware(SlowAPIMiddleware)
+
+# Adiciona middleware de segurança para cabeçalhos HTTP.
+# Adicionado por último = camada mais externa: cobre também respostas 429 do rate limiter.
+app.add_middleware(SecurityHeadersMiddleware)
 
 # Mount static files directory to serve CSS and JavaScript files
 static_dir = os.path.join(BASE_DIR, "static")
@@ -235,7 +284,7 @@ async def get_today_quote(request: Request):
     # Find quote for today's date
     for quote in quotes:
         if quote["date"] == today_date:
-            return {"text": quote["text"], "author": quote["author"], "date": quote["date"]}
+            return quote_pt(quote)
     
     # If no quote found for today, find the next available quote
     # Convert today's date to a number (e.g., 0101 for January 1)
@@ -256,7 +305,7 @@ async def get_today_quote(request: Request):
     if not next_quote:
         next_quote = available_dates[0][1]
     
-    return {"text": next_quote["text"], "author": next_quote["author"], "date": next_quote["date"]}
+    return quote_pt(next_quote)
 
 @app.get(
     "/quote/today/en", 
@@ -280,13 +329,13 @@ async def get_today_quote_english(request: Request):
     # Find quote for today's date
     for quote in quotes:
         if quote["date"] == today_date:
-            return {"text": quote["text_en"], "author": quote["author"], "date": quote["date"]}
+            return quote_en(quote)
     
     # If no quote found for today, use a deterministic approach based on the date
     day_of_year = int(today.strftime("%j"))
     quote_index = day_of_year % len(quotes)
     quote = quotes[quote_index]
-    return {"text": quote["text_en"], "author": quote["author"], "date": quote["date"]}
+    return quote_en(quote)
 
 @app.get(
     "/quote/random", 
@@ -298,7 +347,7 @@ async def get_today_quote_english(request: Request):
 @limiter.limit("30 per minute")
 async def get_random_quote(request: Request):
     quote = choice(quotes)
-    return {"text": quote["text"], "author": quote["author"], "date": quote["date"]}
+    return quote_pt(quote)
 
 @app.get(
     "/quote/random/en", 
@@ -310,7 +359,7 @@ async def get_random_quote(request: Request):
 @limiter.limit("30 per minute")
 async def get_random_quote_english(request: Request):
     quote = choice(quotes)
-    return {"text": quote["text_en"], "author": quote["author"], "date": quote["date"]}
+    return quote_en(quote)
 
 @app.get(
     "/quotes", 
@@ -327,7 +376,7 @@ async def get_random_quote_english(request: Request):
 )
 @limiter.limit("10 per minute")
 async def get_all_quotes(request: Request):
-    return quotes
+    return [quote_pt(q) for q in quotes]
 
 @app.get(
     "/quotes/{author}", 
@@ -338,6 +387,7 @@ async def get_all_quotes(request: Request):
     Retorna todas as citações de um autor específico.
     
     A busca não é sensível a maiúsculas e minúsculas.
+    Aceita o nome em inglês (Seneca, Epictetus, Marcus Aurelius) ou em português (Sêneca, Epicteto, Marco Aurélio).
     Se nenhuma citação for encontrada para o autor especificado, retorna uma lista vazia.
     
     Rate limit: 20 chamadas por minuto.
@@ -348,49 +398,15 @@ async def get_all_quotes(request: Request):
 async def get_quotes_by_author(
     request: Request,
     author: str = FastAPIPath(
-        ..., 
-        description="O nome do autor das citações", 
-        example="Sêneca"
+        ...,
+        max_length=100,
+        description="O nome do autor das citações",
+        examples=["Sêneca"]
     )
 ):
-    author_quotes = [quote for quote in quotes if quote["author"].lower() == author.lower()]
-    return author_quotes
-
-# Debugging middleware behavior for OPTIONS requests
-@app.options("/debug-cors")
-async def debug_cors():
-    return Response(status_code=204, headers={
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Methods": "GET, OPTIONS",
-        "Access-Control-Allow-Headers": "*",
-    })
-
-# Adding a debug log to inspect middleware behavior
-logging.basicConfig(level=logging.DEBUG)
-logger = logging.getLogger("CORS-Debug")
-
-@app.middleware("http")
-async def log_request_middleware(request, call_next):
-    logger.debug(f"Request method: {request.method}, path: {request.url.path}")
-    response = await call_next(request)
-    logger.debug(f"Response status: {response.status_code}, headers: {response.headers}")
-    return response
-
-@app.options("/{full_path:path}")
-async def options_handler(full_path: str):
-    """
-    Handler global para todas as requisições OPTIONS em qualquer rota da API.
-    Isso garante que o CORS funcione corretamente para todos os endpoints.
-    """
-    return Response(
-        status_code=204,
-        headers={
-            "Access-Control-Allow-Origin": "*",
-            "Access-Control-Allow-Methods": "GET, OPTIONS",
-            "Access-Control-Allow-Headers": "*",
-            "Access-Control-Max-Age": "3600",
-        },
-    )
+    wanted = author.strip().lower()
+    wanted = AUTHOR_ALIASES.get(wanted, wanted)
+    return [quote_pt(q) for q in quotes if q["author"].lower() == wanted]
 
 @app.get("/favicon.ico", include_in_schema=False)
 async def get_favicon():
@@ -402,9 +418,14 @@ async def get_favicon():
 async def health_check():
     """
     Endpoint para verificação de saúde da API.
-    Retorna o status "healthy" e o timestamp atual.
+    Retorna o status "healthy", o timestamp atual, a versão e o commit do deploy.
     """
-    return {"status": "healthy", "timestamp": datetime.now().isoformat()}
+    return {
+        "status": "healthy",
+        "timestamp": datetime.now().isoformat(),
+        "version": APP_VERSION,
+        "commit": GIT_COMMIT or None,
+    }
 
 # Personalização da documentação OpenAPI
 def custom_openapi():
@@ -433,20 +454,12 @@ def custom_openapi():
         openapi_schema["components"]["examples"] = {}
     
     openapi_schema["components"]["examples"]["QuoteExample"] = {
-        "value": {
-            "text": "O sucesso vem para aqueles que se preparam para ele.",
-            "author": "Epictetus",
-            "date": "04-04"
-        },
+        "value": QuoteResponse.model_config["json_schema_extra"]["example"],
         "summary": "Exemplo de citação estoica"
     }
-    
+
     openapi_schema["components"]["examples"]["QuoteEnglishExample"] = {
-        "value": {
-            "text": "Success comes to those who prepare for it.",
-            "author": "Epictetus",
-            "date": "04-04"
-        },
+        "value": QuoteEnglish.model_config["json_schema_extra"]["example"],
         "summary": "Exemplo de citação estoica em inglês"
     }
     

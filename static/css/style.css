@@ -311,3 +311,14 @@ h1 {
         font-size: 0.9rem;
     }
 }
+/* Versão do sistema: discreta, canto inferior direito */
+.app-version {
+    position: fixed;
+    right: 12px;
+    bottom: 8px;
+    font-size: 0.7rem;
+    color: var(--text-color);
+    opacity: 0.4;
+    pointer-events: none;
+    user-select: none;
+}
