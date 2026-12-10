@@ -170,9 +170,8 @@ app = FastAPI(
     lifespan=lifespan,
     debug=DEBUG,
     contact={
-        "name": "Desenvolvedor",
-        "url": "https://github.com/estoic-api/esk_estoic_api",
-        "email": "contato@estoicapi.com",
+        "name": "Sigmar Eskelsen",
+        "url": "https://github.com/seskelsen/esk_estoic_api",
     },
     license_info={
         "name": "MIT",
@@ -181,7 +180,6 @@ app = FastAPI(
     docs_url="/docs",
     redoc_url="/redoc",
     openapi_url="/openapi.json",
-    terms_of_service="https://github.com/seu-usuario/esk_estoic_api",
 )
 
 # Associar o limiter ao aplicativo FastAPI

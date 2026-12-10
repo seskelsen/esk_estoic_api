@@ -13,12 +13,12 @@ Concluído em 2026-12-10 (v1.6.0): `src/data/quotes.py` foi refeito com 366 cita
 
 ## P1 - Deploy e configuração
 
-- [ ] Definir uma única forma de publicação: o Render serve a API e a página
+- [x] Definir uma única forma de publicação: o Render serve a API e a página
 - [x] Remover o workflow do GitHub Pages (`deploy.yml`)
 - [x] Desativar o GitHub Pages do repositório (o site em `seskelsen.github.io/esk_estoic_api` não funcionava sem a API)
 - [x] Deploy único: Auto-Deploy do Render em "After CI Checks Pass" (painel e `render.yaml`); removido o workflow `deploy-render.yml`, que nunca funcionou (secrets inválidos, HTTP 401) e mascarava o erro como sucesso
 - [x] API key antiga "esk-estoic-api" (classic, acesso total, nunca usada) revogada no Render; removido o environment `RENDER_API_KEY` do GitHub, que guardava a chave como variável em texto puro
-- [ ] Trocar domínios, e-mail e URLs fictícios (`estoicapi.com`, `contato@estoicapi.com`, `github.com/estoic-api/...`, `seu-usuario`) pelos reais, no código, README e CHANGELOG
+- [x] Trocar domínios, e-mail e URLs fictícios pelos reais: contato do OpenAPI aponta para o repositório, README com a URL do Render, SECURITY.md usa o reporte privado do GitHub
 - [ ] Rate limit atrás do proxy do Render: confirmar como o IP do cliente chega e configurar o uvicorn de acordo (hoje todos os visitantes provavelmente compartilham o mesmo limite)
 - [ ] Servir as fontes localmente: a CSP `style-src 'self'` bloqueia o Google Fonts quando a página é servida pela API
 - [ ] Cold start do plano gratuito do Render: documentar no README ou manter a instância acordada
@@ -38,8 +38,9 @@ Concluído em 2026-12-10 (v1.6.0): `src/data/quotes.py` foi refeito com 366 cita
 
 - [ ] README em inglês, com link para a demo, para a documentação (`/docs`) e exemplos de `curl`
 - [ ] Badges de CI e cobertura no README
-- [ ] CHANGELOG: registrar a atualização de segurança de 2026-12-10 (dependências, headers, Docker) como 1.5.2
-- [ ] Monitoramento básico: logs estruturados (método, rota, status, tempo) e versão no `/health`
+- [x] CHANGELOG: registrar a atualização de segurança de 2026-12-10 (dependências, headers, Docker) como 1.5.2
+- [x] Versão e commit no `/health`
+- [ ] Logs estruturados (método, rota, status, tempo)
 
 ## Descartado por enquanto
 

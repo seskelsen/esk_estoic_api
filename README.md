@@ -2,7 +2,9 @@
 
 ## Descrição
 
-Este projeto é uma API que fornece citações estoicas para cada dia do ano, com suporte para português e inglês. Além da API, o projeto inclui uma interface web responsiva e dinâmica para visualização das citações diárias e interação do usuário.
+Este projeto é uma API que fornece citações estoicas para cada dia do ano, com suporte para português e inglês.
+
+Demo: <https://esk-estoic-api.onrender.com> · Documentação: <https://esk-estoic-api.onrender.com/docs> Além da API, o projeto inclui uma interface web responsiva e dinâmica para visualização das citações diárias e interação do usuário.
 
 ## Funcionalidades
 
@@ -36,7 +38,7 @@ Este projeto é uma API que fornece citações estoicas para cada dia do ano, co
 1. Clone o repositório:
 
    ```bash
-   git clone https://github.com/seu-usuario/esk_estoic_api.git
+   git clone https://github.com/seskelsen/esk_estoic_api.git
    cd esk_estoic_api
    ```
 
@@ -158,7 +160,7 @@ Exemplo de configuração para produção:
 ```bash
 export APP_ENV=production
 export PORT=8080
-export ALLOWED_ORIGINS=https://seu-site.com,https://outro-site.com
+export ALLOWED_ORIGINS=https://esk-estoic-api.onrender.com
 python -m src.main
 ```
 

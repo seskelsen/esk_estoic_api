@@ -17,7 +17,7 @@ We take the security of our software seriously. If you have discovered a securit
 ### How to Report
 
 1. **Do not open a public issue** for security vulnerabilities
-2. Send an email to: **contato@estoicapi.com** (if this email is not available, create a GitHub issue with minimal details and we'll provide a secure contact method)
+2. Report it privately through GitHub: <https://github.com/seskelsen/esk_estoic_api/security/advisories/new>
 3. Include the following information:
    - Description of the vulnerability
    - Steps to reproduce the issue
