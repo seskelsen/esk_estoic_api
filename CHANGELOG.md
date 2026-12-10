@@ -2,6 +2,10 @@
 
 ## [Não lançado]
 
+### Corrigido
+
+- Deploy no Render disparava várias vezes por push (no `push`, antes dos testes, e de novo depois deles). Agora roda uma vez, só quando os testes passam; `autoDeploy` do Render desligado
+
 ### Removido
 
 - Workflow de deploy no GitHub Pages (`deploy.yml`): a página depende da API e só funciona servida pelo Render

@@ -16,8 +16,9 @@ Concluído em 2026-12-10 (v1.6.0): `src/data/quotes.py` foi refeito com 366 cita
 - [ ] Definir uma única forma de publicação: o Render serve a API e a página
 - [x] Remover o workflow do GitHub Pages (`deploy.yml`)
 - [x] Desativar o GitHub Pages do repositório (o site em `seskelsen.github.io/esk_estoic_api` não funcionava sem a API)
-- [ ] Eliminar o deploy em dobro: `autoDeploy: true` no `render.yaml` e o workflow `deploy-render.yml` disparam a cada push. Manter só o workflow, que espera os testes
-- [ ] Remover o passo "Create .env file" do `deploy-render.yml` (não afeta o Render)
+- [x] Eliminar o deploy em dobro: o workflow `deploy-render.yml` só roda depois dos testes; `autoDeploy: false` no `render.yaml`
+- [ ] Confirmar no painel do Render que o Auto-Deploy do serviço está desligado (o `render.yaml` só vale se o serviço for gerenciado por Blueprint)
+- [x] Remover o passo "Create .env file" do `deploy-render.yml` (não afeta o Render)
 - [ ] Trocar domínios, e-mail e URLs fictícios (`estoicapi.com`, `contato@estoicapi.com`, `github.com/estoic-api/...`, `seu-usuario`) pelos reais, no código, README e CHANGELOG
 - [ ] Rate limit atrás do proxy do Render: confirmar como o IP do cliente chega e configurar o uvicorn de acordo (hoje todos os visitantes provavelmente compartilham o mesmo limite)
 - [ ] Servir as fontes localmente: a CSP `style-src 'self'` bloqueia o Google Fonts quando a página é servida pela API

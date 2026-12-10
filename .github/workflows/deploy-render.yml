@@ -3,35 +3,25 @@ name: Deploy to Render
 permissions:
   contents: read
 
+# Único gatilho de deploy: roda depois que os testes passam num push para main.
+# O auto-deploy do próprio Render fica desligado (render.yaml e painel) para não duplicar.
 on:
-  push:
-    branches: [ main ]
   workflow_run:
     workflows: ["Run Tests"]
     types:
       - completed
     branches: [ main ]
 
+concurrency:
+  group: deploy-render
+  cancel-in-progress: true
+
 jobs:
   deploy:
-    runs-on: ubuntu-latest
-    if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'push' }}
-    
-    permissions:
-      contents: read
-      deployments: write
-      
+    runs-on: ubuntu-24.04
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' }}
+
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      
-      - name: Create .env file
-        run: |
-          echo "APP_ENV=production" >> .env
-          echo "PORT=8000" >> .env
-          echo "HOST=0.0.0.0" >> .env
-          echo "ALLOWED_ORIGINS=https://estoicapi.com,https://www.estoicapi.com,https://app.estoicapi.com" >> .env
-      
       - name: Deploy to Render
         uses: johnbeynon/render-deploy-action@a0588f9aca995a15d69a72cb2bfbf37c12e5b540 # v0.0.8
         with:
