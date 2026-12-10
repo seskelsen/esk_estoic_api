@@ -1,5 +1,11 @@
 # Changelog
 
+## [Não lançado]
+
+### Removido
+
+- Workflow de deploy no GitHub Pages (`deploy.yml`): a página depende da API e só funciona servida pelo Render
+
 ## [1.6.0] - 2026-12-10
 
 ### Alterado

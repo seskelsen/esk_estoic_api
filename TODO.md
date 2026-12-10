@@ -14,7 +14,8 @@ Concluído em 2026-12-10 (v1.6.0): `src/data/quotes.py` foi refeito com 366 cita
 ## P1 - Deploy e configuração
 
 - [ ] Definir uma única forma de publicação: o Render serve a API e a página
-- [ ] Remover o workflow do GitHub Pages (`deploy.yml`): a página chama a API em `window.location.origin`, então não funciona fora do Render, e o `.env` gerado nunca é lido
+- [x] Remover o workflow do GitHub Pages (`deploy.yml`)
+- [ ] Desativar o GitHub Pages nas configurações do repositório: o site em `seskelsen.github.io/esk_estoic_api` é publicado pelo build "legacy" a partir da branch `main` e não funciona sem a API
 - [ ] Eliminar o deploy em dobro: `autoDeploy: true` no `render.yaml` e o workflow `deploy-render.yml` disparam a cada push. Manter só o workflow, que espera os testes
 - [ ] Remover o passo "Create .env file" do `deploy-render.yml` (não afeta o Render)
 - [ ] Trocar domínios, e-mail e URLs fictícios (`estoicapi.com`, `contato@estoicapi.com`, `github.com/estoic-api/...`, `seu-usuario`) pelos reais, no código, README e CHANGELOG
