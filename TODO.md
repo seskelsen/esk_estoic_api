@@ -20,7 +20,7 @@ Concluído em 2026-12-10 (v1.6.0): `src/data/quotes.py` foi refeito com 366 cita
 - [x] API key antiga "esk-estoic-api" (classic, acesso total, nunca usada) revogada no Render; removido o environment `RENDER_API_KEY` do GitHub, que guardava a chave como variável em texto puro
 - [x] Trocar domínios, e-mail e URLs fictícios pelos reais: contato do OpenAPI aponta para o repositório, README com a URL do Render, SECURITY.md usa o reporte privado do GitHub
 - [x] Rate limit atrás do proxy do Render: a chave é o IP real do cliente, 3º a partir do fim do `X-Forwarded-For` (`TRUSTED_PROXY_HOPS`); antes o limite era burlado trocando o cabeçalho
-- [ ] Servir as fontes localmente: a CSP `style-src 'self'` bloqueia o Google Fonts quando a página é servida pela API
+- [x] Servir as fontes localmente (`static/fonts`, licença OFL): a CSP `style-src 'self'` bloqueava o Google Fonts e a página caía na fonte padrão
 - [ ] Cold start do plano gratuito do Render: documentar no README ou manter a instância acordada
 
 ## P2 - API

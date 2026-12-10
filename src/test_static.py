@@ -92,3 +92,36 @@ def test_static_api_integration():
         assert "text" in data
         assert "author" in data
         assert "date" in data
+
+def test_fonts_served_locally():
+    """A página não depende do Google Fonts: a CSP só permite fontes e estilos da própria origem."""
+    response = client.get("/", headers={"Accept": "text/html"})
+    assert "fonts.googleapis.com" not in response.text
+    assert "fonts.gstatic.com" not in response.text
+
+    soup = BeautifulSoup(response.content, 'html.parser')
+    css_links = [link["href"] for link in soup.find_all("link", rel="stylesheet")]
+    assert any("static/css/fonts.css" in href for href in css_links)
+
+def test_font_files_referenced_by_css_exist():
+    """Cada arquivo citado em fonts.css é servido como font/woff2."""
+    import re
+    css = client.get("/static/css/fonts.css")
+    assert css.status_code == 200
+    files = re.findall(r"url\('\.\./fonts/([^']+)'\)", css.text)
+    assert files, "fonts.css não referencia nenhum arquivo"
+    for name in set(files):
+        response = client.get(f"/static/fonts/{name}")
+        assert response.status_code == 200, name
+        assert response.headers["content-type"] == "font/woff2"
+        assert response.content[:4] == b"wOF2"
+
+def test_404_page_has_no_external_fonts():
+    """A página 404 usa as fontes locais e a CSP dela não libera domínios externos."""
+    response = client.get("/nao-existe", headers={"Accept": "text/html"})
+    assert response.status_code == 404
+    assert "/static/css/fonts.css" in response.text
+    assert "googleapis" not in response.text
+    csp = response.headers["content-security-policy"]
+    assert "https://" not in csp
+    assert "font-src 'self'" in csp

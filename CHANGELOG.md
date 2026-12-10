@@ -8,6 +8,7 @@
 
 ### Corrigido
 
+- Fontes Montserrat e Playfair Display servidas pela própria API (`static/fonts`, licença OFL). A CSP bloqueava o Google Fonts e a página aparecia com a fonte padrão do navegador; a CSP da página 404 não libera mais domínios externos
 - `CancelledError` no desligamento: o `lifespan` cancelava todas as tasks do loop, inclusive a do uvicorn
 - Render passa a usar Python 3.13 (`.python-version`), igual ao CI e ao Docker; rodava 3.11
 - Domínios, e-mail e URLs fictícios removidos (`estoicapi.com`, `contato@estoicapi.com`, `github.com/estoic-api`, `seu-usuario`): o contato da documentação OpenAPI aponta para o repositório, o README traz a URL do Render e o SECURITY.md indica o reporte privado de vulnerabilidades do GitHub. Esses domínios nunca existiram; a entrada 1.5.1 abaixo os cita como registro histórico
