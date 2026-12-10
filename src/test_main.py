@@ -49,38 +49,18 @@ def test_cors_configuration():
     assert response.headers.get("Access-Control-Allow-Headers") == "*"
     assert response.headers.get("Access-Control-Max-Age") == "3600"
 
-def test_lifespan_cleanup_no_tasks():
-    # Em vez de tentar fazer uma solicitação real que requer asyncio,
-    # vamos apenas verificar se as funções de mock estão configuradas corretamente
-    with patch('src.main.asyncio.all_tasks') as mock_all_tasks, \
-         patch('src.main.asyncio.current_task') as mock_current_task:
-        # Configurar o mock para retornar uma lista vazia (sem tarefas)
-        mock_all_tasks.return_value = []
-        # Simular o que o lifespan faria, chamando diretamente o código
-        tasks = [t for t in mock_all_tasks() if t is not mock_current_task()]
-        # Verificar que não há tarefas para cancelar
-        assert len(tasks) == 0
+def test_lifespan_shutdown_does_not_cancel_other_tasks():
+    # O desligamento não pode cancelar tasks alheias (ex.: a do próprio uvicorn esperando o shutdown)
+    from src.main import lifespan
 
-def test_lifespan_cleanup_with_tasks():
-    # Simplificando o teste para evitar problemas com asyncio
-    with patch('src.main.asyncio.all_tasks') as mock_all_tasks, \
-         patch('src.main.asyncio.current_task') as mock_current_task, \
-         patch('src.main.asyncio.gather') as mock_gather:
-        
-        # Criar uma tarefa mock
-        mock_task = MagicMock()
-        # Configurar all_tasks para retornar uma lista com uma tarefa
-        mock_all_tasks.return_value = [mock_task]
-        # Configurar current_task para retornar uma tarefa diferente
-        mock_current_task.return_value = MagicMock()
-        
-        # Simular o que o lifespan faria, chamando diretamente o código
-        tasks = [t for t in mock_all_tasks() if t is not mock_current_task()]
-        
-        # Verificar que há uma tarefa para cancelar
-        assert len(tasks) == 1
-        # Verificar que a tarefa é a que configuramos
-        assert tasks[0] == mock_task
+    async def run():
+        other = asyncio.create_task(asyncio.sleep(0.05))
+        async with lifespan(app):
+            pass
+        await other
+        return other.cancelled()
+
+    assert asyncio.run(run()) is False
 
 def test_read_root():
     response = client.get("/")

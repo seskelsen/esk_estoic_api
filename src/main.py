@@ -11,7 +11,6 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 from .data.quotes import quotes
 import uvicorn
-import asyncio
 import os
 from pathlib import Path
 from contextlib import asynccontextmanager
@@ -19,7 +18,6 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import Response, JSONResponse
 from starlette.requests import Request
 from slowapi import Limiter
-from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 
@@ -130,15 +128,29 @@ HOST = os.getenv("HOST", "0.0.0.0")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # Sem tarefas em segundo plano: nada a limpar no desligamento.
+    # (Cancelar todas as tasks do loop aqui interrompia o shutdown do próprio uvicorn.)
     yield
-    # Cleanup on shutdown
-    tasks = [t for t in asyncio.all_tasks() if t is not asyncio.current_task()]
-    for task in tasks:
-        task.cancel()
-    await asyncio.gather(*tasks, return_exceptions=True)
+
+# Quantos proxies confiáveis acrescentam o IP de quem os chamou ao X-Forwarded-For.
+# No Render, o balanceador acrescenta o IP real do cliente no fim da lista; o que vem antes
+# pode ter sido enviado pelo próprio cliente e não é confiável. Fora do Render, usa o IP da conexão.
+TRUSTED_PROXY_HOPS = int(os.getenv("TRUSTED_PROXY_HOPS", "1" if os.getenv("RENDER") else "0"))
+
+
+def client_ip(request: Request) -> str:
+    """IP do cliente para o rate limit, resistente a X-Forwarded-For forjado."""
+    if TRUSTED_PROXY_HOPS > 0:
+        forwarded = request.headers.get("x-forwarded-for", "")
+        hops = [h.strip() for h in forwarded.split(",") if h.strip()]
+        if len(hops) >= TRUSTED_PROXY_HOPS:
+            return hops[-TRUSTED_PROXY_HOPS]
+    # Sem proxy confiável (desenvolvimento, testes): IP da conexão
+    return request.client.host if request.client else "unknown"
+
 
 # Configuração do rate limiter
-limiter = Limiter(key_func=get_remote_address, default_limits=["60 per minute", "2 per second"])
+limiter = Limiter(key_func=client_ip, default_limits=["60 per minute", "2 per second"])
 
 # Configuração do aplicativo FastAPI com documentação aprimorada e rate limiter
 app = FastAPI(
@@ -526,11 +538,15 @@ async def get_favicon():
     return FileResponse(favicon_path)
 
 @app.get("/health", tags=["Sistema"], summary="Verificação de saúde da API", description="Endpoint para verificar o status de saúde da API. Usado por serviços como Render para monitoramento.")
-async def health_check():
+async def health_check(request: Request):
     """
     Endpoint para verificação de saúde da API.
     Retorna o status "healthy", o timestamp atual, a versão e o commit do deploy.
     """
+    # TEMPORÁRIO: diagnóstico da cadeia X-Forwarded-For no Render (remover após confirmar TRUSTED_PROXY_HOPS)
+    if request.headers.get("x-diag-proxy") == "1":
+        print(f"[diag-proxy] xff={request.headers.get('x-forwarded-for')!r} "
+              f"client={request.client.host if request.client else None} key={client_ip(request)}", flush=True)
     return {
         "status": "healthy",
         "timestamp": datetime.now().isoformat(),
